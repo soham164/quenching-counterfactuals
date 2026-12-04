@@ -1,0 +1,19 @@
+[     2s] data 45000 train gal; quenched frac 0.27746665477752686
+[   186s] graph ensemble trained
+[   357s] IC-only (total-effect) ensemble trained
+[   462s] spine-only ablation trained
+[   474s] factual graph_ens {'auc': 0.954, 'prauc': 0.908, 'brier': 0.072, 'ece': 0.008}
+[   474s] factual graph_spine_only {'auc': 0.956, 'prauc': 0.913, 'brier': 0.07, 'ece': 0.014}
+[   474s] factual IC_only(total model) {'auc': 0.953, 'prauc': 0.905, 'brier': 0.074, 'ece': 0.014}
+[   474s] factual logreg_summary {'auc': 0.939, 'prauc': 0.874, 'brier': 0.085, 'ece': 0.012}
+[   474s] factual gbt_summary {'auc': 0.941, 'prauc': 0.883, 'brier': 0.082, 'ece': 0.01}
+[   474s] factual gbt_final_only {'auc': 0.938, 'prauc': 0.876, 'brier': 0.085, 'ece': 0.011}
+[   485s] 1P/A_SN: direct r=0.63 slope=2.38 | total r=0.79 | gbt direct r=0.49 | spine r=0.58
+[   490s] 1P/A_AGN: direct r=0.85 slope=1.88 | total r=0.87 | gbt direct r=0.55 | spine r=0.89
+[   495s] 1P/eps_SF: direct r=0.66 slope=0.51 | total r=0.71 | gbt direct r=0.54 | spine r=0.60
+[   500s] rand/A_SN: direct r=0.82 slope=2.89 | total r=0.82 | gbt direct r=0.63 | spine r=0.82
+[   505s] rand/A_AGN: direct r=0.86 slope=1.74 | total r=0.89 | gbt direct r=0.62 | spine r=0.91
+[   510s] rand/eps_SF: direct r=0.75 slope=0.45 | total r=0.72 | gbt direct r=0.65 | spine r=0.74
+[   530s] transfer {'graph_ens': {'auc': 0.9544488382763183, 'prauc': 0.9133171710454957, 'brier': 0.07446673512458801, 'ece': 0.009106239147318734}, 'gbt_summary': {'auc': 0.939217469778362, 'prauc': 0.8860201670698001, 'brier': 0.08598133123164137, 'ece': 0.007552453129342848}, 'ensemble_disagreement_A': 0.033276692032814026, 'ensemble_disagreement_B': 0.03426104411482811}
+[   530s] attr by code {'A': {'A_SN': 0.049541667103767395, 'A_AGN': 0.10172221809625626, 'eps_SF': 0.035805556923151016}, 'B': {'A_SN': 0.03847222030162811, 'A_AGN': 0.12166666984558105, 'eps_SF': 0.02869444526731968}}
+[   530s] saved results/synthetic_main.json
