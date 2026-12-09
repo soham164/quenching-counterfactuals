@@ -83,7 +83,7 @@ def make_mock(tmp, n_gal=200, seed=0, n_gap=5, tree_numbering=False):
             f.create_group("Header")
             f["Header"].attrs.update(dict(HubbleParam=H, Time=1 / (1 + 0.1 * (64 - s)) , Redshift=0.1 * (64 - s),
                                            BoxSize=25000.0, Omega0=0.3, OmegaLambda=0.7))
-            mt = np.zeros((size, 6)); mt[:, 0] = a["mgas"] * H / 1e10; mt[:, 4] = a["mstar"] * H / 1e10
+            mt = np.zeros((size, 6)); mt[:, 0] = a["mgas"] * H / 1e10; mt[:, 1] = a["msub"] * 0.85 * H / 1e10; mt[:, 4] = a["mstar"] * H / 1e10
             f["Subhalo/SubhaloMassType"] = mt
             f["Subhalo/SubhaloMass"] = a["msub"] * H / 1e10
             f["Subhalo/SubhaloSFR"] = a["sfr"]
@@ -226,3 +226,28 @@ def test_normalise_theta_log_and_lin():
 
 def test_param_table_has_28_named_entries():
     assert len(dc.PARAM_NAMES) == 28 and dc.PARAM_NAMES[2] == "WindEnergyIn1e51erg" and dc.PARAM_NAMES[24] == "BlackHoleFeedbackFactor"
+    assert dc.PARAM_NAMES[3] == "RadioFeedbackFactor" and dc.PARAM_NAMES[4] == "VariableWindVelFactor"   # verified on the real 1P header
+
+
+def test_superset_keeps_all_and_label_floor_matches_old_label(mock):
+    d, exp, tree, cats = mock
+    b_old, y_old, m_old, _ = dc.build_tree_batch(tree, cats, SNAPS_IN, FINAL, np.zeros(3), mstar_min=1e9)
+    b_all, y_all, m_all, rep = dc.build_tree_batch(tree, cats, SNAPS_IN, FINAL, np.zeros(3), mstar_min=0.0)
+    assert len(y_all) >= len(y_old)
+    old_ids = set(m_old["final_subfind"].tolist())
+    sel = np.array([i in old_ids for i in m_all["final_subfind"].tolist()])
+    order_old = np.argsort(m_old["final_subfind"]); order_new = np.argsort(m_all["final_subfind"][sel])
+    assert np.array_equal(y_old[order_old], y_all[sel][order_new])        # same label where M* >= floor
+    assert np.all(np.isfinite(m_all["mdm_cut"])) and (m_all["mdm_cut"] > 0).all()
+    assert np.isfinite(b_all["main_x"]).all()
+
+
+def test_dm_selection_is_unaffected_by_final_stellar_mass(mock):
+    """Selecting on DM mass at the cut must not change when only z=0 baryon data change."""
+    d, exp, tree, cats = mock
+    _, _, m1, _ = dc.build_tree_batch(tree, cats, SNAPS_IN, FINAL, np.zeros(3), mstar_min=0.0)
+    c2 = dict(cats); c = dict(cats[FINAL]); c["mstar"] = c["mstar"] * 0.01; c["sfr"] = c["sfr"] * 5
+    c2[FINAL] = c
+    _, _, m2, _ = dc.build_tree_batch(tree, c2, SNAPS_IN, FINAL, np.zeros(3), mstar_min=0.0)
+    assert np.array_equal(m1["final_subfind"], m2["final_subfind"])
+    assert np.array_equal(m1["mdm_cut"], m2["mdm_cut"])

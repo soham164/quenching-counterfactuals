@@ -37,11 +37,22 @@ def final_time_features(d):
     return d["main_x"][:, -1]
 
 
+def halo_features(d):
+    """theta-independent halo-level covariates only (same information the total-effect graph model may use):
+    halo mass at cut / mid / first snapshot, central flag, and merger statistics from the side-branches."""
+    x = d["main_x"]
+    ratio = 10 ** d["sec_e"][..., 0] * d["sec_m"]
+    mid = x.shape[1] // 2
+    return np.concatenate([x[:, -1][:, [sy.LMH, sy.CEN]], x[:, [0, mid], sy.LMH], d["sec_m"].sum((1, 2))[:, None],
+                           ratio.max((1, 2))[:, None], ratio.sum((1, 2))[:, None]], 1)
+
+
 class Tabular:
-    """Baseline p(y | features, theta). kind in {'logreg','gbt'}; feats in {'summary','final'}."""
+    """Baseline p(y | features, theta). kind in {'logreg','gbt','mlp'}; feats in {'summary','final','halo'}."""
 
     def __init__(self, kind="gbt", feats="summary"):
-        self.kind, self.fe = kind, summary_features if feats == "summary" else final_time_features
+        self.kind = kind
+        self.fe = {"summary": summary_features, "final": final_time_features, "halo": halo_features}[feats]
 
     def _X(self, d, theta=None):
         th = d["theta"] if theta is None else theta
@@ -52,6 +63,10 @@ class Tabular:
         if self.kind == "logreg":
             self.sc = StandardScaler().fit(X)
             self.m = LogisticRegression(max_iter=500, C=1.0).fit(self.sc.transform(X), y)
+        elif self.kind == "mlp":
+            from sklearn.neural_network import MLPClassifier
+            self.sc = StandardScaler().fit(X)
+            self.m = MLPClassifier(hidden_layer_sizes=(64, 64), max_iter=300, early_stopping=True, random_state=0).fit(self.sc.transform(X), y)
         else:
             self.m = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.08, max_leaf_nodes=24,
                                                     early_stopping=True, random_state=0).fit(X, y)
@@ -59,7 +74,7 @@ class Tabular:
 
     def proba(self, d, theta=None):
         X = self._X(d, theta)
-        X = self.sc.transform(X) if self.kind == "logreg" else X
+        X = self.sc.transform(X) if self.kind in ("logreg", "mlp") else X
         return self.m.predict_proba(X)[:, 1]
 
 
