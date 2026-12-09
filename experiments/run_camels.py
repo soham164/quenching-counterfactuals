@@ -26,6 +26,7 @@ ap.add_argument("--members", type=int, default=3)
 ap.add_argument("--epochs", type=int, default=25)
 ap.add_argument("--seed", type=int, default=0)
 ap.add_argument("--out", default="camels_pilot.json")
+ap.add_argument("--save-models", default="", help="pickle the trained models here so paired_validation.py can reuse them")
 a = ap.parse_args()
 t0 = time.time()
 log = lambda *s: print(f"[{time.time()-t0:6.0f}s]", *s, flush=True)
@@ -97,6 +98,24 @@ R["factual_test"] = {"graph_full": ev.clf_metrics(ens_full.proba(te), yte), "gra
                      "gbt_halo": ev.clf_metrics(gbt_h.proba(te), yte), "mlp_halo": ev.clf_metrics(mlp_h.proba(te), yte)}
 for k, v in R["factual_test"].items():
     log("test", k, {kk: round(vv, 3) for kk, vv in v.items()})
+
+if a.save_models:
+    import pickle
+    # Save only model parameters (numpy arrays), not the Model objects with lambdas
+    save_dict = dict(
+        graph_TE_params=[m.params for m in ens_ic.models] if hasattr(ens_ic, 'models') else [],
+        graph_TE_scaler=ens_ic.models[0].scaler if hasattr(ens_ic, 'models') and ens_ic.models else None,
+        graph_TE_nomergers_params=[m.params for m in ens_nosec.models] if hasattr(ens_nosec, 'models') else [],
+        graph_TE_nomergers_scaler=ens_nosec.models[0].scaler if hasattr(ens_nosec, 'models') and ens_nosec.models else None,
+        graph_DE_params=[m.params for m in ens_full.models] if hasattr(ens_full, 'models') else [],
+        graph_DE_scaler=ens_full.models[0].scaler if hasattr(ens_full, 'models') and ens_full.models else None,
+        gbt_summary=gbt,
+        gbt_halo=gbt_h,
+        mlp_halo=mlp_h,
+        meta=dict(dm_min=a.dm_min, members=a.members, epochs=a.epochs)
+    )
+    pickle.dump(save_dict, open(a.save_models, "wb"))
+    log("models saved to", a.save_models)
 
 # ---------------------------------------------------------------- counterfactual validation vs 1P (population level)
 be_files = sorted(glob.glob(os.path.join(a.dir, "BE_*.npz")))
